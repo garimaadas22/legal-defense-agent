@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "legal-defense": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${workspaceFolder}/src/mcp.js"]
+    }
+  }
+}

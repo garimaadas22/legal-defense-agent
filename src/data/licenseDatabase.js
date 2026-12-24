@@ -21,132 +21,77 @@
  */
 
 export const LICENSE_DATABASE = [
-  // ── GPL-2.0 / GPL-3.0 ─────────────────────────────────────────────────────
   {
     id: "gpl-linux-list",
     license: "GPL-2.0-only",
-    risk: "critical",
-    description: "Linux kernel linked-list macro pattern (list_head / LIST_HEAD_INIT)",
-    patterns: [
-      /list_head/i,
-      /LIST_HEAD_INIT/,
-      /list_for_each_entry\s*\(/,
-    ],
+    risk: "high",
+    description: "Linux kernel linked-list identifiers (possible copy of kernel code)",
+    patterns: [/\blist_head\b/, /\bLIST_HEAD_INIT\b/, /\blist_for_each_entry\s*\(/],
     refactorHint:
-      "Replace with a generic doubly-linked list using plain struct pointers. Do not use the Linux list_head API.",
+      "If copied from the kernel, remove it or comply with GPL-2.0. Otherwise use an independently written or permissively licensed list.",
   },
   {
     id: "gpl-wordpress-hooks",
     license: "GPL-2.0-or-later",
-    risk: "critical",
-    description: "WordPress action/filter hook system (add_action / apply_filters pattern)",
-    patterns: [
-      /add_action\s*\(\s*['"`]/,
-      /apply_filters\s*\(\s*['"`]/,
-      /do_action\s*\(\s*['"`]/,
-    ],
+    risk: "medium",
+    description: "WordPress hook API calls",
+    patterns: [/add_action\s*\(\s*[\'\"`]/, /apply_filters\s*\(\s*[\'\"`]/, /do_action\s*\(\s*[\'\"`]/],
     refactorHint:
-      "Implement a generic EventEmitter or pub/sub pattern without WordPress-specific function names.",
+      "Calling hooks is not copying code, but distributing a WordPress plugin or theme can carry GPL obligations. Ask for legal review; no rewrite needed.",
   },
   {
-    id: "gpl-ffmpeg-av",
-    license: "GPL-2.0-or-later",
-    risk: "critical",
-    description: "FFmpeg AVCodec / AVFormatContext API usage",
-    patterns: [
-      /avcodec_open2\s*\(/,
-      /av_read_frame\s*\(/,
-      /avformat_open_input\s*\(/,
-    ],
+    id: "lgpl-ffmpeg-av",
+    license: "LGPL-2.1-or-later",
+    risk: "medium",
+    description: "FFmpeg API usage (GPL if FFmpeg is built with GPL components)",
+    patterns: [/avcodec_open2\s*\(/, /av_read_frame\s*\(/, /avformat_open_input\s*\(/],
     refactorHint:
-      "Wrap media operations behind an abstract MediaDecoder interface. Reference only public platform APIs.",
+      "Check the FFmpeg build flags and linking method, and meet the LGPL or GPL terms. No rewrite needed.",
   },
-
-  // ── LGPL ──────────────────────────────────────────────────────────────────
   {
     id: "lgpl-glibc-getopt",
-    license: "LGPL-2.1-only",
-    risk: "high",
-    description: "GNU getopt_long argument parsing idiom",
-    patterns: [
-      /getopt_long\s*\(/,
-      /struct\s+option\s+long_options\s*\[/,
-    ],
-    refactorHint:
-      "Use a clean argument parsing library (e.g. minimist / yargs / argparse) instead of the GNU getopt_long pattern.",
-  },
-
-  // ── AGPL ──────────────────────────────────────────────────────────────────
-  {
-    id: "agpl-mongodb-driver",
-    license: "SSPL-1.0",
-    risk: "critical",
-    description: "MongoDB SSPL – direct driver cursor/session management pattern",
-    patterns: [
-      /MongoClient\.connect\s*\(/,
-      /db\.collection\s*\(\s*['"`]\w/,
-      /\.find\(\{\s*\}\)\.toArray/,
-    ],
-    refactorHint:
-      "Abstract database access behind a repository interface. The concrete driver call should be isolated in an infrastructure layer, not inline business logic.",
-  },
-
-  // ── MIT / Permissive (low risk – informational only) ─────────────────────
-  {
-    id: "mit-lodash-deepclone",
-    license: "MIT",
+    license: "LGPL-2.1-or-later",
     risk: "low",
-    description: "Lodash _.cloneDeep pattern reimplemented inline",
-    patterns: [
-      /JSON\.parse\s*\(\s*JSON\.stringify\s*\(/,
-    ],
+    description: "getopt_long usage",
+    patterns: [/getopt_long\s*\(/, /struct\s+option\s+long_options\s*\[/],
     refactorHint:
-      "MIT is permissive; no refactor required. Optionally use structuredClone() (Node ≥17) for a native deep-clone.",
+      "Using the API is normal. Check only if the getopt implementation itself was copied or statically linked.",
   },
-
-  // ── Apache-2.0 (patent clause – flag for legal review) ───────────────────
+  {
+    id: "apache-mongodb-driver",
+    license: "Apache-2.0",
+    risk: "low",
+    description: "MongoDB driver usage (the driver is Apache-2.0; the server is SSPL-1.0)",
+    patterns: [/MongoClient\.connect\s*\(/, /db\.collection\s*\(\s*[\'\"`]\w/],
+    refactorHint:
+      "Keep the driver's license notices. Review SSPL only if you modify or offer the MongoDB server itself as a service.",
+  },
   {
     id: "apache-lucene-scorer",
     license: "Apache-2.0",
-    risk: "medium",
-    description: "Apache Lucene TF-IDF / BM25 scoring function signature",
-    patterns: [
-      /\btf\s*\*\s*idf\b/i,
-      /\bBM25\b/,
-      /termFrequency\s*[\/*]/,
-    ],
+    risk: "low",
+    description: "TF-IDF / BM25 scoring (a public algorithm)",
+    patterns: [/\btf\s*\*\s*idf\b/i, /\bBM25\b/, /termFrequency\s*[\/*]/],
     refactorHint:
-      "Apache-2.0 allows use but requires NOTICE file attribution. Ensure your NOTICE file credits Apache Lucene if you retain this algorithm.",
-  },
-
-  // ── Proprietary / known copyright ─────────────────────────────────────────
-  {
-    id: "prop-oracle-java-sort",
-    license: "PROPRIETARY",
-    risk: "critical",
-    description: "Oracle Java TimSort internals (runBase / runLen array naming convention)",
-    patterns: [
-      /runBase\s*=\s*new\s+int/,
-      /runLen\s*=\s*new\s+int/,
-      /mergeLo\s*\(/,
-      /mergeHi\s*\(/,
-    ],
-    refactorHint:
-      "Rewrite using a standard merge-sort or use the language runtime's built-in sort. Avoid Oracle-specific internal naming.",
+      "Attribution is needed only if code was actually copied from Lucene or another Apache-2.0 project.",
   },
   {
-    id: "prop-react-fiber-internals",
-    license: "MIT",   // React itself is MIT but reproducing internals is risky
-    risk: "medium",
-    description: "React Fiber internal structure (fiberNode / pendingProps / memoizedState naming)",
-    patterns: [
-      /fiberNode\s*[=:]/,
-      /pendingProps\s*[=:]/,
-      /memoizedState\s*[=:]/,
-      /\balternate\s*[=:]\s*null/,
-    ],
+    id: "gpl-openjdk-timsort",
+    license: "GPL-2.0-only WITH Classpath-exception-2.0",
+    risk: "high",
+    description: "OpenJDK TimSort internals",
+    patterns: [/runBase\s*=\s*new\s+int/, /runLen\s*=\s*new\s+int/, /mergeLo\s*\(/, /mergeHi\s*\(/],
     refactorHint:
-      "Avoid mirroring React's internal fiber object shape. Use the public React API (hooks, context) instead.",
+      "If copied from OpenJDK, replace it with the runtime's built-in sort.",
+  },
+  {
+    id: "mit-react-fiber",
+    license: "MIT",
+    risk: "low",
+    description: "React Fiber internal structure",
+    patterns: [/fiberNode\s*[=:]/, /pendingProps\s*[=:]/, /memoizedState\s*[=:]/],
+    refactorHint:
+      "MIT allows reuse if the copyright notice is kept.",
   },
 ];
 
