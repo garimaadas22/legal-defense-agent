@@ -14,7 +14,9 @@ Deployment: Render (Cloud PaaS)
 Architecture: API-First / Headless Service
  How it Works
 
-Event Trigger: The agent is designed to receive webhooks from GitHub Copilot or other CI/CD triggers.
+Note: GitHub shut down App-based Copilot Extensions on 10 November 2025, so this agent can no longer be used from Copilot Chat.
+
+Event Trigger: The agent was designed to receive webhooks from GitHub Copilot or other CI/CD triggers.
 
 Processing: It processes incoming payloads to perform automated compliance checks.
 
@@ -43,7 +45,10 @@ Method: POST
 
 Endpoint: /agent
 
-Headers: Content-Type: application/json
+Headers: Content-Type: application/json, X-GitHub-Token, and X-Hub-Signature-256 (HMAC-SHA256 of the body using GITHUB_WEBHOOK_SECRET)
 
 Body: Provide the JSON payload representing the repository code scan.
 
+
+ Use as an MCP server
+Run `npm install`, open this folder in VS Code, start `legal-defense` from `.vscode/mcp.json`, then ask Copilot Chat (Agent mode) to check a snippet with the `scan_license` tool.
